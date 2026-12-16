@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,10 +25,18 @@ jobs:
         with:
           channel: stable
 
-      - name: Extract project
+      - name: Extract and build project
         run: |
-          unzip abu_muein_exchange_source.zip
-          cd abu_muein_exchange
+          mkdir -p project
+          unzip -o abu_muein_exchange_source.zip -d project
+          PUBSPEC=$(find project -type f -name pubspec.yaml -print -quit)
+          if [ -z "$PUBSPEC" ]; then
+            echo "pubspec.yaml not found"
+            exit 1
+          fi
+          PROJECT_DIR="${PUBSPEC%/pubspec.yaml}"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          cd "$PROJECT_DIR"
           flutter pub get
           flutter build apk --release
 
@@ -35,4 +44,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Abu-Muein-APK
-          path: abu_muein_exchange/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
