@@ -25,18 +25,26 @@ jobs:
         with:
           channel: stable
 
-      - name: Extract and build project
+      - name: Extract source
         run: |
-          mkdir -p project
-          unzip -o abu_muein_exchange_source.zip -d project
-          PUBSPEC=$(find project -type f -name pubspec.yaml -print -quit)
-          if [ -z "$PUBSPEC" ]; then
-            echo "pubspec.yaml not found"
-            exit 1
+          mkdir extracted
+          unzip -q abu_muein_exchange_source.zip -d extracted
+
+      - name: Create Android project
+        run: |
+          flutter create --project-name abu_muein_exchange --org com.abumuein.exchange --platforms=android project
+
+      - name: Copy app source
+        run: |
+          cp -r extracted/abu_muein_exchange/lib project/
+          cp extracted/abu_muein_exchange/pubspec.yaml project/
+          if [ -f extracted/abu_muein_exchange/analysis_options.yaml ]; then
+            cp extracted/abu_muein_exchange/analysis_options.yaml project/
           fi
-          PROJECT_DIR="${PUBSPEC%/pubspec.yaml}"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          cd "$PROJECT_DIR"
+
+      - name: Build APK
+        run: |
+          cd project
           flutter pub get
           flutter build apk --release
 
@@ -44,4 +52,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Abu-Muein-APK
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          path: project/build/app/outputs/flutter-apk/app-release.apk
